@@ -1,6 +1,9 @@
+import fs from "fs";
+import path from "path";
 import dotenv from "dotenv";
 
-dotenv.config();
+const rootEnvPath = path.resolve(process.cwd(), "../.env");
+dotenv.config({ path: fs.existsSync(rootEnvPath) ? rootEnvPath : undefined });
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
@@ -18,11 +21,8 @@ export const env = {
   qdrantUrl: process.env.QDRANT_URL || "http://localhost:6333",
   qdrantApiKey: process.env.QDRANT_API_KEY || "",
   qdrantCollection: process.env.QDRANT_COLLECTION || "neuraldesk_chunks",
-  smtpHost: process.env.SMTP_HOST || "smtp.gmail.com",
-  smtpPort: Number(process.env.SMTP_PORT) || 587,
-  smtpUser: process.env.SMTP_USER || "",
-  smtpPass: process.env.SMTP_PASS || "",
-  emailFrom: process.env.EMAIL_FROM || "NeuralDesk <noreply@neuraldesk.local>",
+  resendApiKey: process.env.RESEND_API_KEY || "",
+  emailFrom: process.env.EMAIL_FROM || "NeuralDesk <onboarding@resend.dev>",
   maxFileSize: Number(process.env.MAX_FILE_SIZE) || 10 * 1024 * 1024,
   uploadDir: process.env.UPLOAD_DIR || "src/uploads",
   maxDocsPerWorkspace: Number(process.env.MAX_DOCS_PER_WORKSPACE) || 50,

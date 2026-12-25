@@ -1,1 +1,138 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Semantic Status Colors */
+  --color-success: #15803D;
+  --color-on-success: #FFFFFF;
+  --color-success-tint: #DCFCE7;
+  --color-warning: #B45309;
+  --color-on-warning: #FFFFFF;
+  --color-warning-tint: #FEF3C7;
+  --color-error: #B91C1C;
+  --color-on-error: #FFFFFF;
+  --color-error-tint: #FEE2E2;
+  --color-info: #1D4ED8;
+  --color-on-info: #FFFFFF;
+  --color-info-tint: #DBEAFE;
+
+  /* Light Theme ("Paper & Deep Forest") */
+  --color-light-canvas: #F6F8FA;
+  --color-light-on-canvas: #0F172A;
+  --color-light-surface: #FFFFFF;
+  --color-light-on-surface: #0F172A;
+  --color-light-surface-muted: #F1F5F9;
+  --color-light-on-surface-muted: #475569;
+  --color-light-border: #E2E8F0;
+  --color-light-text-primary: #0F172A;
+  --color-light-text-secondary: #475569;
+  --color-light-text-tertiary: #64748B;
+  --color-light-primary: #0D6E5E;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-hover: #0A5649;
+  --color-light-primary-tint: #E6F4F1;
+  --color-light-on-primary-tint: #0A5649;
+
+  /* Dark Theme ("Obsidian Desk") */
+  --color-dark-canvas: #0B0F13;
+  --color-dark-on-canvas: #F1F5F9;
+  --color-dark-surface: #12181F;
+  --color-dark-on-surface: #F1F5F9;
+  --color-dark-surface-muted: #19212A;
+  --color-dark-on-surface-muted: #94A3B8;
+  --color-dark-border: #26303D;
+  --color-dark-text-primary: #F1F5F9;
+  --color-dark-text-secondary: #94A3B8;
+  --color-dark-text-tertiary: #64748B;
+  --color-dark-primary: #34D399;
+  --color-dark-on-primary: #022C22;
+  --color-dark-primary-hover: #10B981;
+  --color-dark-primary-tint: #0F2922;
+  --color-dark-on-primary-tint: #34D399;
+
+  /* Spacing Scale (for p-md, gap-lg, etc.) */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+
+  /* Container Max-Width Scale (prevents --spacing-* from overriding max-w-sm..2xl in Tailwind v4) */
+  --container-xs: 20rem;
+  --container-sm: 24rem;
+  --container-md: 28rem;
+  --container-lg: 32rem;
+  --container-xl: 36rem;
+  --container-2xl: 42rem;
+  --container-3xl: 48rem;
+  --container-4xl: 56rem;
+  --container-5xl: 64rem;
+  --container-6xl: 72rem;
+  --container-7xl: 80rem;
+
+  /* Layout Dimensions */
+  --spacing-rail-width: 248px;
+  --spacing-rail-collapsed: 64px;
+  --spacing-topbar-height: 56px;
+  --spacing-inspector-width: 336px;
+
+  /* Radii */
+  --radius-citation: 5px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  /* Typography */
+  --font-title: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-section: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-label: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-code: "JetBrains Mono", monospace;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Restore container max-widths overridden by --spacing-xs..2xl in Tailwind v4 */
+@layer utilities {
+  .max-w-xs { max-width: var(--container-xs); }
+  .max-w-sm { max-width: var(--container-sm); }
+  .max-w-md { max-width: var(--container-md); }
+  .max-w-lg { max-width: var(--container-lg); }
+  .max-w-xl { max-width: var(--container-xl); }
+  .max-w-2xl { max-width: var(--container-2xl); }
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
+}

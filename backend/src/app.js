@@ -9,6 +9,14 @@ import { getMailStatus } from "./config/mail.js";
 import { getAIStatus } from "./services/ai/ai.service.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware.js";
 
+import authRoutes from "./modules/auth/auth.routes.js";
+import workspaceRoutes from "./modules/workspace/workspace.routes.js";
+import documentRoutes from "./modules/document/document.routes.js";
+import chatRoutes from "./modules/chat/chat.routes.js";
+import searchRoutes from "./modules/search/search.routes.js";
+import studyToolsRoutes from "./modules/study-tools/study-tools.routes.js";
+import analyticsRoutes from "./modules/analytics/analytics.routes.js";
+
 const app = express();
 
 app.use(helmet());
@@ -25,7 +33,7 @@ app.use(
   "/api",
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 200,
+    max: 300,
     standardHeaders: true,
     legacyHeaders: false,
   })
@@ -47,6 +55,25 @@ app.get("/api/v1/health", async (req, res) => {
     },
   });
 });
+
+app.use("/api/v1", (req, res, next) => {
+  if (req.path === "/health") return next();
+  if (getDatabaseStatus() !== "connected") {
+    return res.status(503).json({
+      success: false,
+      message: "MongoDB is not connected. Create backend/.env with MONGODB_URI and JWT_SECRET.",
+    });
+  }
+  next();
+});
+
+app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/workspaces", workspaceRoutes);
+app.use("/api/v1", documentRoutes);
+app.use("/api/v1", chatRoutes);
+app.use("/api/v1/search", searchRoutes);
+app.use("/api/v1", studyToolsRoutes);
+app.use("/api/v1/analytics", analyticsRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

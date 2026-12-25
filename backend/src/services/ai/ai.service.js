@@ -1,6 +1,6 @@
 import { env } from "../../config/env.js";
-import { generateOpenAIText } from "./openai.service.js";
-import { generateGeminiText } from "./gemini.service.js";
+import { generateOpenAIText, streamOpenAIText } from "./openai.service.js";
+import { generateGeminiText, streamGeminiText } from "./gemini.service.js";
 
 export function getAIStatus() {
   return {
@@ -18,8 +18,38 @@ export async function generateText({
   systemPrompt = "",
   provider = env.aiProvider,
 }) {
-  if (provider === "gemini") {
-    return generateGeminiText({ prompt, systemPrompt });
+  try {
+    if (provider === "gemini") {
+      return await generateGeminiText({ prompt, systemPrompt });
+    }
+    return await generateOpenAIText({ prompt, systemPrompt });
+  } catch (err) {
+    if (err.status === 429) {
+      const quotaErr = new Error("AI provider quota or rate limit exceeded. Please try again shortly.");
+      quotaErr.statusCode = 429;
+      throw quotaErr;
+    }
+    throw err;
   }
-  return generateOpenAIText({ prompt, systemPrompt });
+}
+
+export async function streamText({
+  prompt,
+  systemPrompt = "",
+  provider = env.aiProvider,
+  onToken,
+}) {
+  try {
+    if (provider === "gemini") {
+      return await streamGeminiText({ prompt, systemPrompt, onToken });
+    }
+    return await streamOpenAIText({ prompt, systemPrompt, onToken });
+  } catch (err) {
+    if (err.status === 429) {
+      const quotaErr = new Error("AI provider quota or rate limit exceeded. Please try again shortly.");
+      quotaErr.statusCode = 429;
+      throw quotaErr;
+    }
+    throw err;
+  }
 }

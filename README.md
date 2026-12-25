@@ -21,7 +21,7 @@ AI-Powered Knowledge Management & Research Assistant built with React + Vite, Ta
 - **Qdrant** (local Docker container or Qdrant Cloud free tier)
 - **OpenAI API Key** (required for embeddings & optional chat)
 - **Google Gemini API Key** (optional, when `AI_PROVIDER=gemini`)
-- **SMTP Credentials** (e.g., Gmail App Password or Ethereal for Nodemailer)
+- **Resend account and API key** for OTP and notification email
 
 ---
 
@@ -32,13 +32,27 @@ AI-Powered Knowledge Management & Research Assistant built with React + Vite, Ta
 ```bash
 cd backend
 cp .env.example .env
-# Fill in MONGODB_URI, JWT_SECRET, OPENAI_API_KEY, QDRANT_URL, SMTP_* in .env
+# Fill in MONGODB_URI, JWT_SECRET, OPENAI_API_KEY, QDRANT_URL, and SMTP_PASS in the root .env
 npm install
 npm run dev
 ```
 
 The backend runs on `http://localhost:5000`.  
 Verify health check: `GET http://localhost:5000/api/v1/health`
+
+### Email setup (Resend)
+
+Create a Resend API key and configure the SMTP values in the root `.env`:
+
+```env
+SMTP_HOST=smtp.resend.com
+SMTP_PORT=465
+SMTP_USER=resend
+SMTP_PASS=your_resend_api_key
+EMAIL_FROM=NeuralDesk <onboarding@resend.dev>
+```
+
+Resend's `onboarding@resend.dev` sender is for testing to your own account email. For sending to other users, verify a domain in Resend and set `EMAIL_FROM` to an address on that domain. Restart the backend after changing `.env`.
 
 ### 2. Frontend Setup
 
