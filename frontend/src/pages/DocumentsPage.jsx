@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import AppShell from "../components/layout/AppShell.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { documentApi } from "../services/api.js";
 
 export default function DocumentsPage() {
   const { activeWorkspace, refreshWorkspaces } = useAuth();
+  const [searchParams] = useSearchParams();
   const [docs, setDocs] = useState([]);
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [openingDoc, setOpeningDoc] = useState(false);
 
   const loadDocs = useCallback(async () => {
     if (!activeWorkspace?._id) return;
@@ -17,13 +20,15 @@ export default function DocumentsPage() {
     try {
       const res = await documentApi.list(activeWorkspace._id);
       setDocs(res.documents || []);
-      setSelectedDoc((prev) => prev || res.documents?.[0] || null);
+      const requestedId = searchParams.get("doc");
+      const requestedDoc = res.documents?.find((doc) => doc._id === requestedId);
+      setSelectedDoc(requestedDoc || res.documents?.[0] || null);
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [activeWorkspace?._id]);
+  }, [activeWorkspace?._id, searchParams]);
 
   useEffect(() => {
     loadDocs();
@@ -65,6 +70,32 @@ export default function DocumentsPage() {
       await refreshWorkspaces();
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleOpenDocument = async () => {
+    if (!selectedDoc) return;
+    setError("");
+    setOpeningDoc(true);
+    try {
+      const blob = await documentApi.download(selectedDoc._id);
+      const url = URL.createObjectURL(blob);
+      if (selectedDoc.fileType === "PDF") {
+        window.open(url, "_blank", "noopener,noreferrer");
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      } else {
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = selectedDoc.name;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setOpeningDoc(false);
     }
   };
 
@@ -158,6 +189,26 @@ export default function DocumentsPage() {
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
+                            documentApi.download(doc._id, doc.name, true).catch((err) => setError(err.message));
+                          }}
+                          className="font-label text-[12px] text-light-primary hover:underline"
+                        >
+                          View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            documentApi.download(doc._id, doc.name, false).catch((err) => setError(err.message));
+                          }}
+                          className="font-label text-[12px] text-light-text-secondary hover:underline"
+                        >
+                          Download
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
                             handleDelete(doc._id);
                           }}
                           className="font-label text-[12px] text-error hover:underline"
@@ -183,6 +234,15 @@ export default function DocumentsPage() {
             </span>
           </div>
           <div className="font-section text-[14px] font-semibold break-all">{selectedDoc.name}</div>
+          <button
+            type="button"
+            onClick={handleOpenDocument}
+            disabled={openingDoc}
+            className="inline-flex items-center justify-center gap-xs px-md py-sm rounded-control bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[13px] font-medium disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[16px]">{selectedDoc.fileType === "PDF" ? "picture_as_pdf" : "download"}</span>
+            {openingDoc ? "Opening…" : selectedDoc.fileType === "PDF" ? "Open PDF" : "Download file"}
+          </button>
           <p className="font-mono text-[12px] text-light-text-tertiary tabular-nums">
             {selectedDoc.chunkCount || 0} Qdrant chunks · {(selectedDoc.fileSize / 1024).toFixed(1)} KB
           </p>

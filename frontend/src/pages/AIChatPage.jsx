@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import AppShell from "../components/layout/AppShell.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 import { chatApi, streamChatMessage } from "../services/api.js";
@@ -10,13 +10,19 @@ export default function AIChatPage() {
   const [conversationId, setConversationId] = useState(searchParams.get("conv") || "");
   const [messages, setMessages] = useState([]);
   const [sources, setSources] = useState([]);
-  const [provider, setProvider] = useState("openai");
+  const [provider, setProvider] = useState("gemini");
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [error, setError] = useState("");
   const [inspectorOpen, setInspectorOpen] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth >= 1024 : true
   );
+  const endOfMessagesRef = useRef(null);
+  const skipNextLoadRef = useRef(false);
+
+  useEffect(() => {
+    endOfMessagesRef.current?.scrollIntoView({ behavior: streaming ? "smooth" : "auto", block: "end" });
+  }, [messages, streaming]);
 
   useEffect(() => {
     const convParam = searchParams.get("conv");
@@ -27,6 +33,10 @@ export default function AIChatPage() {
       return;
     }
     setConversationId(convParam);
+    if (skipNextLoadRef.current) {
+      skipNextLoadRef.current = false;
+      return;
+    }
     chatApi
       .get(convParam)
       .then((res) => {
@@ -44,6 +54,12 @@ export default function AIChatPage() {
     setError("");
     setStreaming(true);
 
+    setMessages((prev) => [
+      ...prev,
+      { _id: `u-${Date.now()}`, role: "USER", content: question },
+      { _id: `a-${Date.now()}`, role: "ASSISTANT", content: "" },
+    ]);
+
     try {
       let convId = conversationId;
       if (!convId) {
@@ -52,14 +68,9 @@ export default function AIChatPage() {
         });
         convId = created.conversation._id;
         setConversationId(convId);
+        skipNextLoadRef.current = true;
         setSearchParams({ conv: convId });
       }
-
-      setMessages((prev) => [
-        ...prev,
-        { _id: `u-${Date.now()}`, role: "USER", content: question },
-        { _id: `a-${Date.now()}`, role: "ASSISTANT", content: "" },
-      ]);
 
       await streamChatMessage(
         convId,
@@ -88,6 +99,7 @@ export default function AIChatPage() {
 
   return (
     <AppShell
+      fixedHeight
       breadcrumbs={[activeWorkspace?.name || "Workspace", "AI Chat"]}
       rightSlot={
         <button
@@ -100,9 +112,9 @@ export default function AIChatPage() {
         </button>
       }
     >
-      <main className="flex-1 min-w-0 bg-light-surface dark:bg-dark-surface flex flex-col justify-between">
-        <div className="flex-1 overflow-y-auto px-md sm:px-xl py-lg flex flex-col gap-lg max-w-4xl w-full mx-auto">
-          {error && <div className="p-md rounded-control bg-error-tint text-error text-[13px]">{error}</div>}
+      <main className="flex-1 min-w-0 min-h-0 bg-light-surface dark:bg-dark-surface flex flex-col">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-md sm:px-xl py-md sm:py-lg flex flex-col gap-md sm:gap-lg max-w-5xl w-full mx-auto scroll-smooth">
+          {error && <div role="alert" className="p-md rounded-control bg-error-tint text-error text-[13px]">{error}</div>}
 
           {messages.length === 0 ? (
             <div className="my-auto text-center py-2xl flex flex-col items-center gap-sm">
@@ -116,36 +128,50 @@ export default function AIChatPage() {
               </p>
             </div>
           ) : (
-            messages.map((msg) => (
-              <div key={msg._id} className="flex items-start gap-md">
-                <div
-                  className={`w-8 h-8 rounded-control flex items-center justify-center shrink-0 font-label text-[12px] ${
-                    msg.role === "USER"
-                      ? "bg-light-surface-muted dark:bg-dark-surface-muted border border-light-border dark:border-dark-border font-semibold"
-                      : "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
-                  }`}
-                >
-                  {msg.role === "USER" ? "U" : <span className="material-symbols-outlined text-[16px]">neurology</span>}
-                </div>
-                <div
-                  className={`flex-1 min-w-0 rounded-card p-md font-body text-[14px] leading-[22px] whitespace-pre-wrap break-words ${
-                    msg.role === "USER"
-                      ? "bg-light-surface-muted dark:bg-dark-surface-muted border border-light-border dark:border-dark-border"
-                      : ""
-                  }`}
-                >
-                  {msg.content || (streaming ? "Thinking..." : "")}
-                </div>
-              </div>
-            ))
+            messages.map((msg, index) => {
+              const isUser = msg.role === "USER";
+              const isCurrentReply = streaming && index === messages.length - 1 && !msg.content;
+              return (
+                <article key={msg._id} className={`flex gap-sm sm:gap-md ${isUser ? "justify-end" : "justify-start"}`}>
+                  {!isUser && (
+                    <div className="mt-1 w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-light-primary-tint dark:bg-dark-primary-tint text-light-primary dark:text-dark-primary">
+                      <span className="material-symbols-outlined text-[18px]">neurology</span>
+                    </div>
+                  )}
+                  <div className={`min-w-0 max-w-[92%] sm:max-w-[88%] ${isUser ? "order-first" : ""}`}>
+                    <div className={`px-md sm:px-lg py-md rounded-2xl font-body text-[14px] leading-7 break-words ${
+                      isUser
+                        ? "rounded-tr-sm bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-sm"
+                        : "rounded-tl-sm bg-light-canvas dark:bg-dark-canvas border border-light-border dark:border-dark-border text-light-text-primary dark:text-dark-text-primary"
+                    }`}>
+                      {isCurrentReply ? (
+                        <div className="flex items-center gap-sm text-light-text-secondary dark:text-dark-text-secondary" role="status" aria-label="Assistant is thinking">
+                          <span className="flex gap-1"><i className="w-1.5 h-1.5 rounded-full bg-current animate-bounce" /><i className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:120ms]" /><i className="w-1.5 h-1.5 rounded-full bg-current animate-bounce [animation-delay:240ms]" /></span>
+                          <span className="text-[13px]">Searching your workspace…</span>
+                        </div>
+                      ) : msg.content}
+                      {streaming && !isUser && index === messages.length - 1 && msg.content && (
+                        <span className="inline-block ml-1 w-1.5 h-4 align-middle rounded-full bg-light-primary dark:bg-dark-primary animate-pulse" aria-label="Response generating" />
+                      )}
+                    </div>
+                    <div className={`mt-1 px-1 text-[11px] text-light-text-tertiary dark:text-dark-text-tertiary ${isUser ? "text-right" : ""}`}>
+                      {isUser ? "You" : "NeuralDesk · grounded in your workspace"}
+                    </div>
+                  </div>
+                  {isUser && <div className="mt-1 w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-light-surface-muted dark:bg-dark-surface-muted border border-light-border dark:border-dark-border text-[12px] font-semibold">You</div>}
+                </article>
+              );
+            })
           )}
+          <div ref={endOfMessagesRef} />
         </div>
 
         <div className="px-md sm:px-xl pb-lg pt-md bg-light-surface dark:bg-dark-surface border-t border-light-border dark:border-dark-border">
-          <div className="max-w-4xl w-full mx-auto">
+          <div className="max-w-5xl w-full mx-auto">
             <div className="border border-light-border dark:border-dark-border focus-within:border-light-primary rounded-card p-md flex flex-col gap-sm bg-light-canvas/40 dark:bg-dark-canvas/40">
               <textarea
                 rows={2}
+                aria-label="Message your workspace assistant"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -172,7 +198,7 @@ export default function AIChatPage() {
                   onClick={handleSend}
                   className="inline-flex items-center gap-xs px-md py-xs rounded-control bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-[12px] font-medium disabled:opacity-50"
                 >
-                  <span>{streaming ? "Streaming..." : "Send"}</span>
+                  <span>{streaming ? "Answering…" : "Send"}</span>
                   <span className="material-symbols-outlined text-[15px]">arrow_upward</span>
                 </button>
               </div>
@@ -191,21 +217,21 @@ export default function AIChatPage() {
                 <span className="material-symbols-outlined text-[16px]">close</span>
               </button>
             </div>
-            <div className="p-md flex flex-col gap-md overflow-y-auto">
+            <div className="p-md flex flex-col gap-sm overflow-y-auto">
               {sources.length === 0 ? (
                 <p className="font-body text-[13px] text-light-text-secondary">
                   Retrieved document chunks will appear here when you ask a question.
                 </p>
               ) : (
                 sources.map((s, idx) => (
-                  <article key={idx} className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-card p-md flex flex-col gap-xs">
+                  <Link to={`/documents?doc=${encodeURIComponent(s.documentId)}`} key={`${s.documentId}-${idx}`} className="bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border rounded-card p-sm flex flex-col gap-xs hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-primary-tint/30 dark:hover:bg-dark-primary-tint/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
                     <div className="flex items-center justify-between gap-xs">
-                      <span className="font-mono text-[12px] text-light-primary dark:text-dark-primary">[{idx + 1}]</span>
-                      <span className="font-mono text-[11px] text-success">{s.relevanceScore}</span>
+                      <span className="font-mono text-[12px] text-light-primary dark:text-dark-primary">[{idx + 1}] · Open document</span>
+                      <span className="material-symbols-outlined text-[16px] text-light-text-tertiary">open_in_new</span>
                     </div>
                     <h3 className="font-label text-[13px] font-semibold truncate">{s.documentName}</h3>
-                    <p className="font-body text-[12px] text-light-text-secondary">{s.snippet}</p>
-                  </article>
+                    <p className="font-body text-[12px] leading-5 text-light-text-secondary line-clamp-4">{s.snippet}</p>
+                  </Link>
                 ))
               )}
             </div>

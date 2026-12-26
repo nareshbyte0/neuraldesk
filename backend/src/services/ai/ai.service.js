@@ -24,6 +24,10 @@ export async function generateText({
     }
     return await generateOpenAIText({ prompt, systemPrompt });
   } catch (err) {
+    if (provider === "gemini" && env.openaiApiKey && (err.status === 403 || err.status === 429 || String(err.message).includes("403"))) {
+      console.warn("[AI] Gemini unavailable, falling back to OpenAI.");
+      return await generateOpenAIText({ prompt, systemPrompt });
+    }
     if (err.status === 429) {
       const quotaErr = new Error("AI provider quota or rate limit exceeded. Please try again shortly.");
       quotaErr.statusCode = 429;
@@ -45,6 +49,10 @@ export async function streamText({
     }
     return await streamOpenAIText({ prompt, systemPrompt, onToken });
   } catch (err) {
+    if (provider === "gemini" && env.openaiApiKey && (err.status === 403 || err.status === 429 || String(err.message).includes("403"))) {
+      console.warn("[AI] Gemini stream unavailable, falling back to OpenAI.");
+      return await streamOpenAIText({ prompt, systemPrompt, onToken });
+    }
     if (err.status === 429) {
       const quotaErr = new Error("AI provider quota or rate limit exceeded. Please try again shortly.");
       quotaErr.statusCode = 429;

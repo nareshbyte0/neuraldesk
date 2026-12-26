@@ -1,9 +1,8 @@
-import fs from "fs/promises";
 import crypto from "crypto";
 import { createRequire } from "module";
 import mammoth from "mammoth";
 import { Document } from "../models/Document.model.js";
-import { resolveStoredPath } from "./file.service.js";
+import { readStoredFileBuffer } from "./file.service.js";
 import { generateEmbeddings } from "./embedding.service.js";
 import { upsertChunkVectors } from "./vector.service.js";
 
@@ -32,24 +31,23 @@ function chunkText(text, chunkSize = 1200, overlap = 200) {
   return chunks;
 }
 
-export async function extractTextFromDocument(doc) {
-  const fullPath = resolveStoredPath(doc.storagePath);
+export async function extractTextFromDocument(doc, bufferOverride = null) {
+  const buffer = bufferOverride || (await readStoredFileBuffer(doc.storagePath));
 
   if (doc.fileType === "PDF") {
-    const buffer = await fs.readFile(fullPath);
     const parsed = await pdfParse(buffer);
     return parsed.text || "";
   }
 
   if (doc.fileType === "DOCX") {
-    const result = await mammoth.extractRawText({ path: fullPath });
+    const result = await mammoth.extractRawText({ buffer });
     return result.value || "";
   }
 
-  return fs.readFile(fullPath, "utf8");
+  return buffer.toString("utf8");
 }
 
-export async function processDocument(documentId) {
+export async function processDocument(documentId, bufferOverride = null) {
   const doc = await Document.findById(documentId);
   if (!doc) return null;
 
@@ -58,7 +56,7 @@ export async function processDocument(documentId) {
     doc.errorMessage = null;
     await doc.save();
 
-    const rawText = await extractTextFromDocument(doc);
+    const rawText = await extractTextFromDocument(doc, bufferOverride);
     const chunks = chunkText(rawText);
 
     if (chunks.length === 0) {

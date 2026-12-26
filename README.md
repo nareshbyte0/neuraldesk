@@ -32,7 +32,7 @@ AI-Powered Knowledge Management & Research Assistant built with React + Vite, Ta
 ```bash
 cd backend
 cp .env.example .env
-# Fill in MONGODB_URI, JWT_SECRET, OPENAI_API_KEY, QDRANT_URL, and SMTP_PASS in the root .env
+# Fill in MONGODB_URI, JWT_SECRET, OPENAI_API_KEY, QDRANT_URL, and RESEND_API_KEY in the root .env
 npm install
 npm run dev
 ```
@@ -42,13 +42,10 @@ Verify health check: `GET http://localhost:5000/api/v1/health`
 
 ### Email setup (Resend)
 
-Create a Resend API key and configure the SMTP values in the root `.env`:
+Create a Resend API key and configure the root `.env`:
 
 ```env
-SMTP_HOST=smtp.resend.com
-SMTP_PORT=465
-SMTP_USER=resend
-SMTP_PASS=your_resend_api_key
+RESEND_API_KEY=your_resend_api_key
 EMAIL_FROM=NeuralDesk <onboarding@resend.dev>
 ```
 

@@ -2,7 +2,12 @@ import path from "path";
 import { env } from "../../config/env.js";
 import { Document } from "../../models/Document.model.js";
 import { assertWorkspaceAccess } from "../../middleware/workspace.middleware.js";
-import { deleteStoredFile, resolveStoredPath } from "../../services/file.service.js";
+import {
+  deleteStoredFile,
+  readStoredFileBuffer,
+  resolveStoredPath,
+  saveUploadedFile,
+} from "../../services/file.service.js";
 import { deleteChunkVectors } from "../../services/vector.service.js";
 import { processDocument } from "../../services/document-processing.service.js";
 
@@ -30,19 +35,21 @@ export async function uploadDocument(req, res, next) {
       return res.status(400).json({ success: false, message: "No document file uploaded." });
     }
 
+    const { storagePath } = await saveUploadedFile(req.file);
+
     const doc = await Document.create({
       name: req.file.originalname,
       fileType: mapFileType(req.file.originalname),
       mimeType: req.file.mimetype,
       fileSize: req.file.size,
-      storagePath: req.file.filename,
+      storagePath,
       status: "UPLOADED",
       workspaceId,
       collectionId: req.body.collectionId || null,
       uploadedById: req.user._id,
     });
 
-    const processed = await processDocument(doc._id);
+    const processed = await processDocument(doc._id, req.file.buffer);
     res.status(201).json({ success: true, document: processed || doc });
   } catch (err) {
     next(err);
@@ -87,6 +94,16 @@ export async function downloadDocument(req, res, next) {
       return res.status(404).json({ success: false, message: "Document not found." });
     }
     await assertWorkspaceAccess(req.user._id, doc.workspaceId);
+    if (doc.storagePath.startsWith("http://") || doc.storagePath.startsWith("https://")) {
+      const buffer = await readStoredFileBuffer(doc.storagePath);
+      const disposition = req.query.preview === "true" ? "inline" : "attachment";
+      res.setHeader("Content-Type", doc.mimeType || "application/octet-stream");
+      res.setHeader(
+        "Content-Disposition",
+        `${disposition}; filename="${encodeURIComponent(doc.name)}"`
+      );
+      return res.send(buffer);
+    }
     res.download(resolveStoredPath(doc.storagePath), doc.name);
   } catch (err) {
     next(err);

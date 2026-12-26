@@ -1,29 +1,23 @@
 import { env } from "../config/env.js";
-import { getResendClient } from "../config/mail.js";
+import { getMailTransporter } from "../config/mail.js";
 
 export async function sendEmail({ to, subject, text, html }) {
-  const resend = getResendClient();
-  if (!resend) {
+  const transporter = getMailTransporter();
+  if (!transporter) {
     if (env.nodeEnv === "development") {
       console.warn(`[Mail][DEV FALLBACK] To: ${to} | Subject: ${subject}\n${text}`);
       return { mocked: true };
     }
-    throw new Error("RESEND_API_KEY is not configured.");
+    throw new Error("Nodemailer SMTP credentials (SMTP_USER, SMTP_PASS) are not configured in .env.");
   }
 
-  const { data, error } = await resend.emails.send({
+  return transporter.sendMail({
     from: env.emailFrom,
     to,
     subject,
     text,
     html,
   });
-  if (error) {
-    const err = new Error(`Resend email failed: ${error.message}`);
-    err.statusCode = 502;
-    throw err;
-  }
-  return data;
 }
 
 export async function sendSignupOtpEmail({ to, name, otp }) {

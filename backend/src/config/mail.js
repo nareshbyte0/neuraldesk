@@ -1,15 +1,25 @@
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { env } from "./env.js";
 
-let resend = null;
+let transporter = null;
 
-export function getResendClient() {
-  if (!resend && env.resendApiKey) {
-    resend = new Resend(env.resendApiKey);
+export function getMailTransporter() {
+  if (!transporter && env.smtpUser && env.smtpPass) {
+    transporter = nodemailer.createTransport({
+      host: env.smtpHost,
+      port: env.smtpPort,
+      secure: env.smtpPort === 465,
+      auth: { user: env.smtpUser, pass: env.smtpPass },
+    });
   }
-  return resend;
+  return transporter;
 }
 
 export function getMailStatus() {
-  return { configured: Boolean(env.resendApiKey), provider: "resend" };
+  return {
+    configured: Boolean(env.smtpUser && env.smtpPass),
+    provider: "nodemailer",
+    host: env.smtpHost,
+    port: env.smtpPort,
+  };
 }

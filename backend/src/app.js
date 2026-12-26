@@ -7,6 +7,7 @@ import { getDatabaseStatus } from "./config/database.js";
 import { checkQdrantConnection } from "./config/qdrant.js";
 import { getMailStatus } from "./config/mail.js";
 import { getAIStatus } from "./services/ai/ai.service.js";
+import { getStorageStatus } from "./services/file.service.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware.js";
 
 import authRoutes from "./modules/auth/auth.routes.js";
@@ -51,6 +52,7 @@ app.get("/api/v1/health", async (req, res) => {
       mongodb: getDatabaseStatus(),
       qdrant,
       mail: getMailStatus(),
+      storage: getStorageStatus(),
       ai: getAIStatus(),
     },
   });

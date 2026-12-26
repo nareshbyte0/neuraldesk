@@ -108,6 +108,28 @@ export const documentApi = {
   },
   retry: (docId) => apiFetch(`/documents/${docId}/retry`, { method: "POST" }),
   remove: (docId) => apiFetch(`/documents/${docId}`, { method: "DELETE" }),
+  download: async (docId, filename = "document", preview = false) => {
+    const response = await fetch(
+      `${API_BASE_URL}/documents/${docId}/download${preview ? "?preview=true" : ""}`,
+      { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} }
+    );
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.message || `Download failed (${response.status})`);
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    if (preview) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+    return blob;
+  },
 };
 
 export const chatApi = {
